@@ -2,4 +2,12 @@
 
 Manuel sipariş, KDS, stok takibi, reçete rehberi, mutfak yerleşimi ve kullanıcı test modüllerini içeren statik web uygulaması.
 
-GitHub Pages üzerinden yayınlamak için depoda **Settings > Pages** bölümünden Source olarak `Deploy from a branch`, Branch olarak `main`, folder olarak `/(root)` seçin.
+## Yayınlama
+
+GitHub deposunda **Settings > Pages** bölümüne gidin ve:
+
+- **Source:** `Deploy from a branch`
+- **Branch:** `main`
+- **Folder:** `/(root)`
+
+seçeneklerini belirleyin.

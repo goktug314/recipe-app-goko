@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KDS Mutfak Yönetim Sistemi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background:#020617; }
+    .tab.active { border-bottom:3px solid #f59e0b; color:#fbbf24; background:rgba(255,255,255,.04); }
+    .urgent { animation:pulse 1.2s infinite; }
+    @keyframes pulse { 50%{background:#991b1b} }
+    @media print { .no-print{display:none!important} body{background:white!important;color:black!important} }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen font-sans">
+<header class="sticky top-0 z-30 bg-slate-900 border-b border-slate-800 no-print">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 grid place-items-center font-black">KDS</div>
+      <div><h1 class="font-bold">Mutfak Yönetim Programı</h1><p class="text-xs text-slate-400">Stok • Reçete • Hazırlık Süresi</p></div>
+    </div>
+    <div class="flex gap-2">
+      <select id="role" onchange="setRole()" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-xs"><option value="all">Tüm İstasyonlar</option><option value="kds">Mutfak Personeli</option><option value="stock">Depo Görevlisi</option><option value="recipes">Yeni Personel</option></select>
+      <button onclick="resetAll()" class="rounded-lg bg-slate-800 border border-slate-700 px-3 py-2 text-xs">Sıfırla</button>
+    </div>
+  </div>
+  <nav class="max-w-7xl mx-auto px-4 flex overflow-x-auto">
+    <button class="tab active px-4 py-3 text-sm" onclick="show('kds')">Manuel Sipariş &amp; KDS</button>
+    <button class="tab px-4 py-3 text-sm text-slate-400" onclick="show('stock')">Stok &amp; Depolama</button>
+    <button class="tab px-4 py-3 text-sm text-slate-400" onclick="show('recipes')">Reçeteler</button>
+    <button class="tab px-4 py-3 text-sm text-slate-400" onclick="show('layout')">Mutfak Planı</button>
+    <button class="tab px-4 py-3 text-sm text-slate-400" onclick="show('test')">Kullanıcı Testi</button>
+  </nav>
+</header>
+
+<main class="max-w-7xl mx-auto p-4 space-y-5">
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+    <div class="card"><p class="label">Aktif Fiş</p><b id="statOrders" class="stat text-amber-400">0</b></div>
+    <div class="card"><p class="label">Tamamlanan</p><b id="statDone" class="stat text-emerald-400">0</b></div>
+    <div class="card"><p class="label">Ort. Süre</p><b id="statAvg" class="stat text-sky-400">0 dk</b></div>
+    <div class="card"><p class="label">Düşük Stok</p><b id="statLow" class="stat text-rose-400">0</b></div>
+  </section>
+
+  <section id="kds" class="view space-y-5">
+    <div class="card">
+      <div class="flex justify-between gap-3 mb-4"><div><h2 class="title">Manuel Sipariş Girişi</h2><p class="sub">Fiş oluştur, mutfağa gönder ve KDS'de takip et.</p></div><button onclick="add2Min()" class="small-btn">+2 dk Test</button></div>
+      <form id="orderForm" class="grid md:grid-cols-12 gap-3">
+        <input id="orderRef" class="field md:col-span-3" required placeholder="Masa / Fiş Notu">
+        <select id="orderRecipe" onchange="preview()" class="field md:col-span-4"></select>
+        <select id="orderQty" onchange="preview()" class="field md:col-span-2"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        <button class="md:col-span-3 bg-amber-500 text-slate-950 font-bold rounded-xl">Fişi Gönder</button>
+      </form>
+      <div id="preview" class="mt-3 rounded-xl bg-slate-950 border border-slate-800 p-3 text-sm"></div>
+    </div>
+    <h2 class="title">Aktif Mutfak Fişleri</h2>
+    <div id="tickets" class="grid md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    <div class="card"><h2 class="title mb-3">Tamamlanan Yemekler</h2><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400"><tr><th>Fiş</th><th>Yemek</th><th>Porsiyon</th><th>Standart</th><th>Gerçekleşen</th><th>Saat</th></tr></thead><tbody id="history"></tbody></table></div></div>
+  </section>
+
+  <section id="stock" class="view hidden space-y-5">
+    <div class="grid lg:grid-cols-5 gap-5">
+      <div class="card lg:col-span-2">
+        <h2 class="title mb-1">Stok Girişi</h2><p class="sub mb-4">Yeni ürün ekleyin veya mevcut stoğu artırın.</p>
+        <form id="stockForm" class="space-y-3">
+          <input id="stockName" class="field" required placeholder="Ürün adı">
+          <div class="grid grid-cols-2 gap-3"><input id="stockQty" class="field" type="number" min="0.1" step="0.1" required placeholder="Miktar"><select id="stockUnit" class="field"><option>kg</option><option>lt</option><option>g</option><option>ml</option><option>adet</option></select></div>
+          <div class="grid grid-cols-2 gap-3"><select id="stockStorage" class="field"><option>Kuru Depo</option><option>Buzdolabı</option><option>Derin Dondurucu</option></select><input id="stockMin" class="field" type="number" min="0" step="0.1" required placeholder="Kritik eşik"></div>
+          <button class="w-full rounded-xl bg-emerald-500 text-slate-950 font-bold py-2.5">Stoğu Kaydet</button>
+        </form>
+      </div>
+      <div class="card lg:col-span-3"><h2 class="title mb-3">Düşük Stok &amp; Tedarik</h2><div id="procurement" class="space-y-2"></div></div>
+    </div>
+    <div class="card"><h2 class="title mb-3">Depo Envanteri</h2><div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400"><tr><th>Malzeme</th><th>Saklama</th><th>Mevcut</th><th>Eşik</th><th>Durum</th><th>Hızlı Ekle</th></tr></thead><tbody id="stockTable"></tbody></table></div></div>
+  </section>
+
+  <section id="recipes" class="view hidden space-y-5">
+    <div class="flex justify-between items-center"><div><h2 class="title">Reçeteler &amp; Görsel Rehber</h2><p class="sub">Malzeme gramajları ve yeni personel adımları.</p></div><button onclick="toggleRecipe()" class="bg-amber-500 text-slate-950 px-4 py-2 rounded-xl font-bold">+ Yeni Reçete</button></div>
+    <form id="recipeForm" class="card hidden grid md:grid-cols-3 gap-3">
+      <input id="recName" class="field" required placeholder="Yemek adı"><input id="recTime" class="field" type="number" min="1" required placeholder="Hazırlık dakikası"><input id="recStation" class="field" required placeholder="İstasyon">
+      <input id="recIng" class="field md:col-span-3" required placeholder="Malzemeler: Somon Fileto:0.22, Zeytinyağı:0.02">
+      <textarea id="recSteps" class="field md:col-span-3" rows="3" required placeholder="Her adımı ayrı satıra yazın"></textarea>
+      <button class="md:col-span-3 bg-amber-500 text-slate-950 rounded-xl py-2 font-bold">Reçeteyi Kaydet</button>
+    </form>
+    <div id="recipeGrid" class="grid lg:grid-cols-2 gap-5"></div>
+  </section>
+
+  <section id="layout" class="view hidden"><div class="card"><h2 class="title mb-2">Mutfak Yerleşim Planı</h2><p class="sub mb-4">Hijyenik ve tek yönlü operasyon akışı.</p>
+    <div class="grid md:grid-cols-3 gap-3">
+      <button onclick="zone('Kuru Depo','Nem almayan, havalandırmalı raf alanı.')" class="zone border-amber-500"><b>Kuru Depo</b><span>Un • Bakliyat • Yağ</span></button>
+      <button onclick="zone('Buzdolabı','0–4°C soğuk depolama alanı.')" class="zone border-sky-500"><b>Buzdolabı</b><span>Taze ürün • 0–4°C</span></button>
+      <button onclick="zone('Derin Dondurucu','-18°C dondurulmuş ürün alanı.')" class="zone border-indigo-500"><b>Derin Dondurucu</b><span>-18°C • Uzun ömürlü stok</span></button>
+      <button onclick="zone('Hazırlık Hattı','Tartım, doğrama ve porsiyonlama alanı.')" class="zone border-teal-500"><b>Hazırlık Hattı</b><span>Prep • Doğrama • Tartım</span></button>
+      <button onclick="zone('Pişirme Hattı','Ocak, fırın ve ızgara istasyonu.')" class="zone border-orange-500"><b>Pişirme Hattı</b><span>KDS • Pişirme • Süre Takibi</span></button>
+      <button onclick="zone('Servis','Manuel fiş giriş ve sunum alanı.')" class="zone border-yellow-500"><b>Manuel Sipariş &amp; Servis</b><span>Fiş • Pass • BUMP</span></button>
+    </div><div id="zoneInfo" class="mt-4 rounded-xl bg-slate-950 border border-slate-800 p-4 text-sm text-slate-300">Bir istasyon seçin.</div>
+  </div></section>
+
+  <section id="test" class="view hidden"><div class="card"><div class="flex justify-between mb-4"><div><h2 class="title">Kullanıcı Testi</h2><p class="sub">10 mutfak personeli + 1 depo görevlisi</p></div><b id="testAvg" class="text-amber-400 text-lg">0 / 5</b></div>
+    <form id="testForm" class="grid md:grid-cols-12 gap-3 mb-5"><input id="testerRole" class="field md:col-span-3" required placeholder="Rol"><select id="testerScore" class="field md:col-span-2"><option>5</option><option>4</option><option>3</option><option>2</option></select><input id="testerComment" class="field md:col-span-5" required placeholder="Görüş"><button class="md:col-span-2 bg-amber-500 text-slate-950 rounded-lg font-bold">Ekle</button></form>
+    <div class="overflow-x-auto"><table class="w-full text-sm"><thead class="text-slate-400"><tr><th>#</th><th>Rol</th><th>Puan</th><th>Geri Bildirim</th></tr></thead><tbody id="testTable"></tbody></table></div>
+  </div></section>
+</main>
+
+<style>
+ .card{@apply bg-slate-900 border border-slate-800 rounded-2xl p-5}.title{@apply text-lg font-bold text-white}.sub{@apply text-xs text-slate-400}.label{@apply text-xs text-slate-400}.stat{@apply block text-2xl font-extrabold mt-1}.field{@apply w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none}.small-btn{@apply bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-amber-300}.zone{@apply bg-slate-950 border-l-4 rounded-xl p-5 text-left flex flex-col gap-1}.zone span{@apply text-xs text-slate-400}
+ th{@apply text-left px-3 py-2} td{@apply px-3 py-2.5 border-t border-slate-800}
+</style>
+
+<script>
+const KEY='kds_web_v1';
+const initial={stock:[{id:1,name:'Somon Fileto',storage:'Buzdolabı',qty:4.5,unit:'kg',min:2},{id:2,name:'Zeytinyağı',storage:'Kuru Depo',qty:2.4,unit:'lt',min:2.5},{id:3,name:'Tavuk Göğsü',storage:'Buzdolabı',qty:6,unit:'kg',min:3},{id:4,name:'Pirinç',storage:'Kuru Depo',qty:8,unit:'kg',min:4},{id:5,name:'Patates',storage:'Kuru Depo',qty:3,unit:'kg',min:4},{id:6,name:'Tereyağı',storage:'Buzdolabı',qty:1.8,unit:'kg',min:1.5},{id:7,name:'Dondurulmuş Karides',storage:'Derin Dondurucu',qty:2.2,unit:'kg',min:1.5}],recipes:[{id:101,name:'Izgara Somon & Sebze',station:'Sıcak İstasyon',time:14,ingredients:[['Somon Fileto',.22,'kg'],['Zeytinyağı',.02,'lt'],['Tereyağı',.02,'kg']],steps:['Somonu tartın ve kılçık kontrolü yapın.','Zeytinyağı ve baharatlarla marine edin.','Tavada pişirin ve tabaklayın.']},{id:102,name:'Sote Tavuk & Pilav',station:'Sıcak İstasyon',time:16,ingredients:[['Tavuk Göğsü',.25,'kg'],['Pirinç',.12,'kg'],['Tereyağı',.03,'kg']],steps:['Tavuğu küp doğrayın.','Pirinci tereyağında kavurun.','Tavuğu soteleyip pilavla servis edin.']},{id:103,name:'Patates & Sarımsaklı Karides',station:'Fırın / Garnitür',time:12,ingredients:[['Patates',.25,'kg'],['Dondurulmuş Karides',.16,'kg'],['Zeytinyağı',.03,'lt']],steps:['Patatesleri dilimleyin.','Karidesleri tavada kısa sürede soteleyin.','Patates ve karidesleri sıcak servis edin.']}],orders:[{id:'F-101',ref:'Masa 2',recipe:101,qty:1,elapsed:310}],done:[{id:'F-099',ref:'Masa 1',name:'Sote Tavuk & Pilav',qty:2,standard:16,actual:15,time:'18:12'}],tests:[{role:'Sous Chef',score:5,comment:'Stok düşümü pratik.'},{role:'Sıcak İstasyon Şefi',score:4,comment:'Süre sayacı faydalı.'},{role:'Depo Görevlisi',score:5,comment:'Düşük stok uyarıları kritik.'}]};
+let s=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||structuredClone(initial)}catch{return structuredClone(initial)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(s)}
+function resetAll(){if(confirm('Tüm demo verileri sıfırlansın mı?')){s=structuredClone(initial);save();render()}}
+function show(id){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('hidden',e.id!==id));document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('active',e.textContent.includes({kds:'Manuel',stock:'Stok',recipes:'Reçete',layout:'Planı',test:'Testi'}[id])))}
+function setRole(){const v=role.value;show(v==='stock'?'stock':v==='recipes'?'recipes':v==='kds'?'kds':'kds')}
+function getRecipe(id){return s.recipes.find(r=>r.id==id)}
+function availability(r,q){return r.ingredients.filter(i=>{let x=s.stock.find(a=>a.name.toLowerCase()==i[0].toLowerCase());return !x||x.qty<i[1]*q}).map(i=>i[0])}
+function preview(){const r=getRecipe(orderRecipe.value),q=+orderQty.value;if(!r)return;let missing=availability(r,q);preview.innerHTML=missing.length?`<b class="text-rose-400">⚠ Eksik stok:</b> ${missing.join(', ')}`:`<b class="text-emerald-400">✓ Stok yeterli</b> • Standart süre: ${r.time} dk • İstasyon: ${r.station}`}
+orderForm.onsubmit=e=>{e.preventDefault();let r=getRecipe(orderRecipe.value),q=+orderQty.value,missing=availability(r,q);if(missing.length&&!confirm('Eksik malzeme: '+missing.join(', ')+'\nYine de fiş gönderilsin mi?'))return;s.orders.push({id:'F-'+(100+s.orders.length+s.done.length),ref:orderRef.value,recipe:r.id,qty:q,elapsed:0});orderRef.value='';save();render()};
+function bump(id){let o=s.orders.find(x=>x.id==id),r=getRecipe(o.recipe);r.ingredients.forEach(i=>{let x=s.stock.find(a=>a.name==i[0]);if(x)x.qty=Math.max(0,+(x.qty-i[1]*o.qty).toFixed(3))});let actual=Math.max(1,Math.round(o.elapsed/60));s.done.unshift({id:o.id,ref:o.ref,name:r.name,qty:o.qty,standard:r.time,actual,time:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})});s.orders=s.orders.filter(x=>x.id!==id);save();render()}
+function add2Min(){s.orders.forEach(o=>o.elapsed+=120);save();render()}
+stockForm.onsubmit=e=>{e.preventDefault();let n=stockName.value.trim(),x=s.stock.find(a=>a.name.toLowerCase()==n.toLowerCase()),q=+stockQty.value,u=stockUnit.value,st=stockStorage.value,min=+stockMin.value;if(x){x.qty=+(x.qty+q).toFixed(3);x.storage=st;x.min=min}else s.stock.push({id:Date.now(),name:n,qty:q,unit:u,storage:st,min});stockForm.reset();save();render()};
+function addStock(id,n){let x=s.stock.find(a=>a.id==id);x.qty=+(x.qty+n).toFixed(3);save();render()}
+recipeForm.onsubmit=e=>{e.preventDefault();let ing=recIng.value.split(',').map(a=>{let p=a.split(':');let found=s.stock.find(x=>x.name.toLowerCase()==p[0].trim().toLowerCase());return[p[0].trim(),+p[1]||.1,found?.unit||'kg']});s.recipes.push({id:Date.now(),name:recName.value,station:recStation.value,time:+recTime.value,ingredients:ing,steps:recSteps.value.split('\n').filter(Boolean)});recipeForm.reset();recipeForm.classList.add('hidden');save();render()};
+function toggleRecipe(){recipeForm.classList.toggle('hidden')}
+testForm.onsubmit=e=>{e.preventEvent?e.preventEvent():e.preventDefault();e.preventDefault();s.tests.push({role:testerRole.value,score:+testerScore.value,comment:testerComment.value});testForm.reset();save();renderTests()};
+function zone(t,d){zoneInfo.innerHTML=`<b class="text-amber-400">${t}</b><p class="mt-1">${d}</p>`}
+function render(){renderOrders();renderStock();renderRecipes();renderTests();statOrders.textContent=s.orders.length;statDone.textContent=s.done.length;statAvg.textContent=(s.done.length?(s.done.reduce((a,x)=>a+x.actual,0)/s.done.length).toFixed(1):'0')+' dk';statLow.textContent=s.stock.filter(x=>x.qty<=x.min).length}
+function renderOrders(){let sel=orderRecipe;let old=sel.value;sel.innerHTML=s.recipes.map(r=>`<option value="${r.id}">${r.name} (${r.time} dk)</option>`).join('');if(old)sel.value=old;preview();tickets.innerHTML=s.orders.length?s.orders.map(o=>{let r=getRecipe(o.recipe),target=r.time*60,cls=o.elapsed>=target?'urgent bg-red-700':o.elapsed>=target*.75?'bg-amber-500 text-slate-950':'bg-emerald-600';let m=Math.floor(o.elapsed/60),sec=o.elapsed%60;return`<article class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden"><div class="${cls} px-4 py-3 flex justify-between font-bold text-sm"><span>${o.id} • ${o.ref}</span><span>${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}</span></div><div class="p-4"><div class="flex justify-between"><h3 class="font-bold">${r.name}</h3><b class="text-amber-300">${o.qty}x</b></div><p class="text-xs text-slate-400 my-2">${r.station}</p><div class="text-xs bg-slate-950 rounded-xl p-3">${r.ingredients.map(i=>'• '+i[0]+': <b>'+ (i[1]*o.qty).toFixed(2)+' '+i[2]+'</b>').join('<br>')}</div><button onclick="bump('${o.id}')" class="mt-3 w-full bg-emerald-500 text-slate-950 rounded-xl py-3 font-bold">BUMP — Stoktan Düş</button></div></article>`}).join(''):'<div class="md:col-span-3 card text-center text-slate-400">Aktif fiş bulunmuyor.</div>';history.innerHTML=s.done.map(h=>`<tr><td>${h.id}<br><small class="text-slate-400">${h.ref}</small></td><td>${h.name}</td><td>${h.qty}x</td><td>${h.standard} dk</td><td>${h.actual} dk</td><td>${h.time}</td></tr>`).join('')}
+function renderStock(){stockTable.innerHTML=s.stock.map(x=>{let low=x.qty<=x.min;return`<tr class="${low?'bg-rose-950/30':''}"><td class="font-bold">${x.name}</td><td>${x.storage}</td><td class="${low?'text-rose-400':'text-emerald-300'} font-bold">${x.qty.toFixed(2)} ${x.unit}</td><td>${x.min} ${x.unit}</td><td>${low?'<span class="text-xs bg-rose-600 px-2 py-1 rounded">Düşük</span>':'<span class="text-xs text-emerald-300">Yeterli</span>'}</td><td><button onclick="addStock(${x.id},2)" class="small-btn">+2 ${x.unit}</button></td></tr>`}).join('');let low=s.stock.filter(x=>x.qty<=x.min);procurement.innerHTML=low.length?low.map(x=>`<div class="flex justify-between bg-slate-950 border border-rose-900 rounded-xl p-3 text-sm"><div><b>${x.name}</b><p class="text-xs text-rose-300">${x.qty} / min ${x.min} ${x.unit}</p></div><b class="text-amber-300">+${Math.max(2,x.min*2-x.qty).toFixed(1)} ${x.unit}</b></div>`).join(''):'<div class="text-emerald-400 bg-emerald-950/30 rounded-xl p-3 text-sm">Tüm stoklar yeterli seviyede.</div>'}
+function renderRecipes(){recipeGrid.innerHTML=s.recipes.map(r=>`<article class="card"><div class="flex justify-between"><div><h3 class="font-bold">${r.name}</h3><p class="sub">${r.station}</p></div><span class="text-xs bg-amber-500/20 text-amber-300 px-3 py-1 rounded-full h-fit">${r.time} dk</span></div><div class="flex flex-wrap gap-2 mt-3">${r.ingredients.map(i=>`<span class="text-xs border border-slate-700 rounded-lg px-2 py-1">${i[0]}: <b>${i[1]} ${i[2]}</b></span>`).join('')}</div><ol class="mt-4 space-y-2">${r.steps.map((a,i)=>`<li class="text-sm text-slate-300"><b class="inline-grid w-6 h-6 mr-2 place-items-center rounded-full bg-amber-500 text-slate-950">${i+1}</b>${a}</li>`).join('')}</ol></article>`).join('')}
+function renderTests(){testTable.innerHTML=s.tests.map((x,i)=>`<tr><td>${i+1}</td><td>${x.role}</td><td class="text-amber-400 font-bold">${x.score}/5</td><td>${x.comment}</td></tr>`).join('');testAvg.textContent=(s.tests.length?s.tests.reduce((a,x)=>a+x.score,0)/s.tests.length:'0').toFixed(2)+' / 5'}
+setInterval(()=>{if(s.orders.length){s.orders.forEach(o=>o.elapsed++);save();renderOrders()}},1000);
+render();
+</script>
+</body>
+</html>
